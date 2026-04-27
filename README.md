@@ -1,45 +1,103 @@
 # Real-Time Insider Threat Detection Using Network Behavior Profiling
 
-This repository is a starter implementation for a course project focused on detecting insider threats by modeling user network behavior over time and flagging deviations in real time.
+This project detects suspicious insider activity by collecting live system/network activity, building behavior profiles for users, scoring deviations, and displaying alerts in a Streamlit dashboard.
 
-## Project Idea
+The original version used simulated data. This upgraded version supports **real-time monitoring using system-level and packet-level data collection**.
 
-Insider threats are difficult to detect because the attacker is often a legitimate user. Instead of relying only on signatures or blacklists, this project builds a behavior profile for each user and raises alerts when activity becomes unusual.
+---
 
-Examples of suspicious behavior include:
+##  Project Idea
 
-- Logging in at unusual hours
-- Connecting to rarely used destinations
-- Sudden spikes in upload volume
-- Abnormal access frequency
-- New device or source IP changes
+Insider threats are difficult to detect because attackers often have legitimate access.
 
-## Starter Scope
+Instead of relying on signatures or blacklists, this system:
 
-This starter version includes:
+- Learns **normal user behavior**
+- Detects **deviations in real time**
+- Raises alerts with **severity levels and reasons**
 
-- A clean Python project structure
-- Synthetic event generation for normal and suspicious traffic
-- Real-time per-user behavior profiling
-- A simple anomaly scoring engine
-- Alert generation for high-risk events
-- A Streamlit dashboard for alerts and graphs
+---
 
-## Suggested Final Project Flow
+##  Examples of Suspicious Behavior
 
-1. Collect or simulate network events
-2. Build per-user normal behavior profiles
-3. Extract real-time features from each event
-4. Score anomalies using behavioral deviation
-5. Raise alerts with reasons
-6. Evaluate precision, recall, and false positives
+- Logging in at unusual hours  
+- Connecting to rarely used destinations  
+- Sudden spikes in upload/download volume  
+- Abnormal access frequency  
+- New source IP or device change  
 
-## Repository Structure
+---
 
-```text
+##  Current Scope
+
+This project includes:
+
+- Real-time network collection using **psutil**
+- Optional packet capture using **scapy**
+- Continuous append-only CSV storage
+- Compatibility with anomaly detection pipeline
+- Per-user behavior profiling
+- Lightweight anomaly scoring engine
+- Alert severity classification
+- Streamlit dashboard with auto-refresh
+- Localhost filtering option
+- Safe handling of empty files & permissions  
+
+---
+
+##  System Architecture
+
+```
+Real Network Activity
+        |
+        v
+real_time_collector.py
+        |
+        v
+data/network_events.csv
+        |
+        v
+pipeline.py + detector.py
+        |
+        v
+Streamlit Dashboard (Alerts + Graphs)
+```
+
+---
+
+##  Event Schema
+
+```
+timestamp,user_id,source_ip,destination_ip,protocol,action,bytes_sent,bytes_received
+```
+
+---
+
+##  Collector Backends
+
+### 1. psutil
+- Reads active network connections
+- Easy to use (no special setup)
+- Best for demos
+
+### 2. scapy
+- Packet-level capture
+- Requires:
+  - Admin privileges
+  - Npcap installed
+  - Active network traffic
+
+---
+
+##  Repository Structure
+
+```
 .
 |-- README.md
 |-- requirements.txt
+|-- dashboard.py
+|-- real_time_collector.py
+|-- run_demo.py
 |-- docs/
 |   `-- project-plan.md
 |-- scripts/
@@ -51,79 +109,129 @@ This starter version includes:
         |-- detector.py
         |-- models.py
         |-- pipeline.py
+        |-- real_time_collector.py
         `-- simulator.py
 ```
 
-## Quick Start
+---
 
-1. Create a virtual environment
-2. Install requirements
-3. Generate sample data
-4. Run the pipeline
+##  Quick Start
 
+### 1. Create Virtual Environment
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python scripts/generate_sample_data.py
-python run_demo.py
 ```
 
-## Dashboard
+### 2. Install Dependencies
 
-Launch the Streamlit dashboard with:
+```powershell
+python -m pip install -r requirements.txt
+```
+
+### 3. Run Dashboard
 
 ```powershell
 streamlit run dashboard.py
 ```
 
-The dashboard shows:
+---
 
-- Total processed events and alert rate
-- Severity overview with Low, Medium, High, and Critical alert levels
-- Alert timeline
-- Alert counts by user
-- Traffic volume over time
-- Average anomaly score by hour
-- Common alert reasons
-- Recent alerts and the full scored event stream
-- Downloadable CSV export for alerts and scored events
+##  Dashboard Features
 
-For a live demo experience:
+* Total processed events & alert rate
+* Severity levels (Low, Medium, High, Critical)
+* Alert timeline
+* Alert counts per user
+* Traffic volume over time
+* Average anomaly score by hour
+* Common alert reasons
+* Recent alerts
+* Full event stream
+* CSV export for alerts and data
 
-- Turn on `Auto-refresh dashboard`
-- Turn on `Live simulation mode`
-- Choose a refresh interval and events-per-refresh batch size
-- Watch new events and alerts appear automatically
+---
 
-## Current Detection Strategy
+##  Live Demo Setup
 
-The baseline detector uses lightweight behavior profiling:
+In the dashboard sidebar:
 
-- Typical login hour range per user
-- Known source IPs
-- Known destination IPs
-- Average bytes sent and received
-- Event count growth
+* Enable **Run real-time collector**
+* Select backend: `psutil` or `scapy`
+* Enable **Auto-refresh**
+* Adjust refresh interval
 
-It then scores an event higher when it contains multiple deviations from the user's normal profile.
+---
 
-## Good Next Steps
+##  Run Collector Manually
 
-- Add role-based anomaly thresholds and severity levels
-- Train an unsupervised model such as Isolation Forest
-- Use sliding time windows for richer behavior profiles
-- Add role-based baselines across teams
-- Compare behavior before and after suspicious events
-- Export alerts to CSV or a database
+### psutil (recommended)
 
-## Course Report Sections
+```powershell
+python real_time_collector.py --backend psutil
+```
 
-- Problem statement
-- Literature review
-- Dataset and feature design
-- Detection methodology
-- Experimental results
-- Limitations and future work
+### scapy
 
-This starter is designed to help you begin immediately, then improve the system step by step as your course project grows.
+```powershell
+python real_time_collector.py --backend scapy
+```
+
+### Include localhost traffic
+
+```powershell
+python real_time_collector.py --backend psutil --include-localhost
+```
+
+---
+
+##  Detection Strategy
+
+The baseline model builds **behavior profiles per user** using:
+
+* Typical activity hours
+* Known source IPs
+* Known destination IPs
+* Average bytes sent/received
+* Event frequency
+
+An event gets a higher anomaly score when it deviates from these patterns.
+
+Alerts are triggered when the score crosses a threshold.
+
+---
+
+##  Windows Notes
+
+* Run PowerShell as Administrator for better results
+* Install **Npcap** for Scapy
+* If no events appear:
+  * Open a browser or generate traffic
+* If permission issues occur:
+  * Use `psutil` backend first
+
+---
+
+##  Future Improvements
+
+* Persistent user profiles
+* Role-based anomaly thresholds
+* Isolation Forest / ML-based detection
+* Sliding time window analysis
+* Database storage (SQLite/PostgreSQL)
+* Process-level enrichment (PID, app name)
+* Dashboard threshold tuning
+* Compare psutil vs scapy false positives
+
+---
+
+
+##  Summary
+
+This project is a **real-time insider threat detection prototype** that:
+
+* Collects live network activity
+* Builds behavioral baselines
+* Detects anomalies
+* Generates alerts
+* Visualizes everything in real time
